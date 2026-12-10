@@ -10,3 +10,8 @@ Internal Analysis:
 	-Service Delivery Efficiency
 	-Customer Conversion -> On Net
 	-Geographic Expansion Opportunities
+
+Stack:
+	-Python
+	-Snowflake
+	-dbt
