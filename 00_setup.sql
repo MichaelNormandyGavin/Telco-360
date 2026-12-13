@@ -14,6 +14,7 @@ CREATE OR REPLACE SCHEMA T360_RAW.DATA;
 CREATE OR REPLACE DATABASE T360_ANALYTICS;
 CREATE OR REPLACE SCHEMA T360_ANALYTICS.DATA;
 
+
 USE ROLE ACCOUNTADMIN;
 
 --Loading workhouse for inital file staging/loading into tables
@@ -36,4 +37,4 @@ create warehouse if not exists T360_INTELLIGENCE_WH
         T360_GOVERNANCE.T360_TAGS.environment = 'prod',
         T360_GOVERNANCE.T360_TAGS.cost_center = 'sales'
         );
- 
+USE WAREHOUSE T360_LOAD_WH;
