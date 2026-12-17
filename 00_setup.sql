@@ -20,10 +20,7 @@ CREATE OR REPLACE DATABASE T360_ANALYTICS;
 CREATE OR REPLACE SCHEMA T360_ANALYTICS.DATA;
 
 
-USE ROLE ACCOUNTADMIN;
-
---Development arehouse for account setup/architecture
-
+--Development warehouse--
 create warehouse if not exists T360_DEV_WH
     warehouse_size = xsmall
     initially_suspended = true
@@ -31,7 +28,7 @@ create warehouse if not exists T360_DEV_WH
     max_cluster_count = 4
     STATEMENT_QUEUED_TIMEOUT_IN_SECONDS = 58
     scaling_policy = 'ECONOMY'
-    COMMENT = 'Business Intelligence warehouse for complex queries, separate from ingestion workload'
+    COMMENT = 'Development warehouse for testing new features and architecture'
         WITH TAG (
         T360_GOVERNANCE.T360_TAGS.environment= 'development',
         T360_GOVERNANCE.T360_TAGS.cost_center = 'technology',
@@ -46,7 +43,7 @@ create or replace warehouse T360_LOAD_WH
     max_cluster_count = 4
     STATEMENT_QUEUED_TIMEOUT_IN_SECONDS = 58
     scaling_policy = 'ECONOMY'
-    COMMENT = 'Business Intelligence warehouse for complex queries, separate from ingestion workload'
+    COMMENT = 'Ingestion Warehouse used primarily for staging and updating tables'
         WITH TAG (
         T360_GOVERNANCE.T360_TAGS.environment= 'staging',
         T360_GOVERNANCE.T360_TAGS.cost_center = 'technology',
@@ -70,3 +67,5 @@ create or replace warehouse T360_INTELLIGENCE_WH
 
 --Checking tags on information_schema
 SELECT * FROM TABLE(T360_RAW.INFORMATION_SCHEMA.TAG_REFERENCES('T360_INTELLIGENCE_WH','WAREHOUSE'));
+
+SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()));

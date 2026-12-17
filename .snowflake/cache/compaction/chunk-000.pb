@@ -46,8 +46,64 @@ Stack:
 	-dbt
 *
 ™±˘ÿ 98593a008ca24a38410df9e4ee2cc1f3
-œ
-00_setup.sqlíUSE ROLE SYSADMIN;
+~
+03_tables.sqlA--Creator Role to create table in raw database // data schema--
+
+*
+ƒÀçŸ cff63cb9335c89dbe6ab69ed59ed4902
+ﬁ
+02_procedures.sqlúUSE WAREHOUSE T360_DEV_WH;
+USE ROLE GOVERNANCE_ADMIN;
+USE DATABASE T360_GOVERNANCE;
+USE SCHEMA T360_PROCEDURES;
+
+--Create Apply Tag function that can be delegated to low-level user without granting global apply
+create or replace procedure APPLY_TAG (
+   TARGET_TABLE VARCHAR, 
+   TARGET_COLUMN VARCHAR, 
+   TAG_NAME VARCHAR, 
+   TAG_VALUE VARCHAR)
+
+    RETURNS VARCHAR
+    LANGUAGE SQL
+    EXECUTE AS OWNER
+    AS
+
+    $$
+    
+        DECLARE
+            sql VARCHAR;
+        BEGIN
+            IF (TARGET_TABLE IS NULL OR TRIM(TARGET_TABLE) = '') THEN 
+            RETURN 'Error: Table name cannot be empty';
+            END IF;
+        
+            IF (TAG_NAME IS NULL OR TRIM(TAG_NAME) ='') THEN
+            RETURN 'Error: Tag name cannot be empty';
+            END IF;
+        
+            IF (TARGET_COLUMN IS NOT NULL AND TRIM(TARGET_COLUMN) !='') THEN
+            sql := 'ALTER TABLE IDENTIFIER(?) MODIFY COLUMN IDENTIFIER(?) SET TAG IDENTIFIER(?) = ?';
+            EXECUTE IMMEDIATE sql USING (TARGET_TABLE, TARGET_COLUMN, TAG_NAME, TAG_VALUE);
+            RETURN 'Success: ' || TAG_NAME || ' Tag ' || TAG_VALUE || ' applied to column ' || TARGET_TABLE || '.' || TARGET_COLUMN ;
+        
+            ELSE
+        
+            sql := 'ALTER TABLE IDENTIFIER(?) SET TAG IDENTIFIER(?) = ?';
+            EXECUTE IMMEDIATE sql USING (TARGET_TABLE,  TAG_NAME, TAG_VALUE);
+            RETURN 'Success: ' || TAG_NAME || ' Tag ' || TAG_VALUE ||' applied to table ' || TARGET_TABLE;
+    
+            END IF;
+        END;
+    $$;
+
+GRANT USAGE ON PROCEDURE T360_GOVERNANCE.T360_PROCEDURES.APPLY_TAG(VARCHAR, VARCHAR, VARCHAR, VARCHAR) TO ROLE GOVERNANCE_USER;
+
+--USE ROLE GOVERNANCE_USER;
+--CALL T360_GOVERNANCE.T360_PROCEDURES.APPLY_TAG('T360_RAW.DATA.PROVIDERS', '', 'T360_GOVERNANCE.T360_TAGS.ENVIRONMENT', 'production');*
+⁄ çŸ 707faa19073f392ff3ab949e99187d0c
+ï
+00_setup.sqlÿUSE ROLE SYSADMIN;
 
 --Create Governance DB/Tags/Stored Procedures Schemas--
 CREATE OR REPLACE DATABASE T360_GOVERNANCE;
@@ -80,7 +136,7 @@ create warehouse if not exists T360_DEV_WH
     max_cluster_count = 4
     STATEMENT_QUEUED_TIMEOUT_IN_SECONDS = 58
     scaling_policy = 'ECONOMY'
-    COMMENT = 'Business Intelligence warehouse for complex queries, separate from ingestion workload'
+    COMMENT = 'Development warehouse for testing new features and architecture'
         WITH TAG (
         T360_GOVERNANCE.T360_TAGS.environment= 'development',
         T360_GOVERNANCE.T360_TAGS.cost_center = 'technology',
@@ -88,19 +144,22 @@ create warehouse if not exists T360_DEV_WH
         );
 
 --Loading warehouse for inital file staging/loading into tables
-create warehouse if not exists T360_LOAD_WH
+create or replace warehouse T360_LOAD_WH
     warehouse_size = xsmall
     initially_suspended = true
-    auto_suspend = 60;
-    COMMENT = 'Business Intelligence warehouse for complex queries, separate from ingestion workload'
+    auto_suspend = 60
+    max_cluster_count = 4
+    STATEMENT_QUEUED_TIMEOUT_IN_SECONDS = 58
+    scaling_policy = 'ECONOMY'
+    COMMENT = 'Ingestion Warehouse used primarily for staging and updating tables'
         WITH TAG (
-        T360_GOVERNANCE.T360_TAGS.environment= 'development',
+        T360_GOVERNANCE.T360_TAGS.environment= 'staging',
         T360_GOVERNANCE.T360_TAGS.cost_center = 'technology',
-        T360_GOVERNANCE.T360_TAGS.sensitivity = 'restricted'
+        T360_GOVERNANCE.T360_TAGS.sensitivity = 'internal'
         );
 
 --Business Intelligence warehouse for workload separation - more cluster regulation
-create warehouse if not exists T360_INTELLIGENCE_WH
+create or replace warehouse T360_INTELLIGENCE_WH
     warehouse_size = xsmall
     initially_suspended = true
     auto_suspend = 60
@@ -110,141 +169,12 @@ create warehouse if not exists T360_INTELLIGENCE_WH
     COMMENT = 'Business Intelligence warehouse for complex queries, separate from ingestion workload'
         WITH TAG (
         T360_GOVERNANCE.T360_TAGS.environment = 'production',
-        T360_GOVERNANCE.T360_TAGS.cost_center = 'sales'
+        T360_GOVERNANCE.T360_TAGS.cost_center = 'sales',
+        T360_GOVERNANCE.T360_TAGS.sensitivity = 'confidential'
         );
 
-ALTER warehouse T360_LOAD_WH SET TAG 
+--Checking tags on information_schema
+SELECT * FROM TABLE(T360_RAW.INFORMATION_SCHEMA.TAG_REFERENCES('T360_INTELLIGENCE_WH','WAREHOUSE'));
 
-        (T360_GOVERNANCE.T360_TAGS.environment = 'prod', 
-        T360_GOVERNANCE.T360_TAGS.cost_center = 'information_technology');
-ALTER warehouse T360_LOAD_WH SET AUTO_SUSPEND = 60;       
-
-*
-∫§ÉŸ bb510b2bb6064e4d8af9f543dd2d654c
-”
-01_roles.sqlñ
---Create Data Load role for LOAD_WH--
-USE WAREHOUSE T360_DEV_WH;
-USE ROLE SECURITYADMIN;
-CREATE ROLE DATA_LOADER;
-GRANT ROLE DATA_LOADER TO ROLE SYSADMIN;
-
---Warehouse Privileges to DATA_LOADER role--
-GRANT USAGE ON WAREHOUSE t360_load_wh to role DATA_LOADER;
-GRANT MONITOR ON WAREHOUSE t360_load_wh to role DATA_LOADER;
-GRANT OPERATE ON WAREHOUSE t360_load_wh to role DATA_LOADER;
-
---Database, Schema, Table privileges to DATA_LOADER role--
---DB--
-GRANT USAGE ON DATABASE T360_RAW to role DATA_LOADER;
-GRANT MONITOR ON DATABASE T360_RAW to role DATA_LOADER;
---Schema--
-GRANT USAGE ON SCHEMA T360_RAW.DATA to role DATA_LOADER;
-
---Table--
-GRANT SELECT ON ALL TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-GRANT SELECT ON FUTURE TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-GRANT INSERT ON ALL TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-GRANT INSERT ON FUTURE TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-GRANT UPDATE ON ALL TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-GRANT UPDATE ON FUTURE TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-
-GRANT DELETE ON ALL TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-GRANT DELETE ON FUTURE TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-GRANT TRUNCATE ON ALL TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-GRANT TRUNCATE ON FUTURE TABLES IN SCHEMA T360_RAW.DATA to role DATA_LOADER;
-GRANT CREATE TABLE ON SCHEMA T360_RAW.DATA to role DATA_LOADER;
-
-SHOW GRANTS TO ROLE DATA_LOADER;
-
-CREATE ROLE GOVERNANCE_ADMIN;
-GRANT ROLE GOVERNANCE_ADMIN TO ROLE SYSADMIN;
-CREATE OR REPLACE ROLE GOVERNANCE_USER;
-GRANT ROLE GOVERNANCE_USER TO ROLE GOVERNANCE_ADMIN;
-
---Database, Schema, Table privileges to GOVERNANCE_USER and GOVERNANCE_ADMIN roles--
---DB--
-GRANT USAGE ON DATABASE T360_GOVERNANCE to role GOVERNANCE_USER;
-GRANT MONITOR ON DATABASE T360_GOVERNANCE to role GOVERNANCE_ADMIN;
-
---Schema--
-GRANT USAGE ON SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_USER;
-GRANT SELECT ON ALL TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_USER;
-GRANT SELECT ON FUTURE TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_USER;
-
-GRANT APPLY ON ALL TAGS IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_USER
-GRANT APPLY ON FUTURE TAGS IN SCHEMAT360_GOVERNANCE.T360_TAGS to role GOVERNANCE_USER
-
-GRANT USAGE ON SCHEMA T360_GOVERNANCE.T360_PROCEDURES to role GOVERNANCE_USER;
-GRANT CREATE STORED PROCEDURE ON SCHEMA T360_GOVERNANCE.T360_PROCEDURES to role GOVERNANCE_ADMIN;
-
---Full table privileges to governance admins
-GRANT INSERT ON ALL TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_ADMIN;
-GRANT INSERT ON FUTURE TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_ADMIN;
-GRANT UPDATE ON ALL TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_ADMIN;
-GRANT UPDATE ON FUTURE TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_ADMIN;
-
-GRANT DELETE ON ALL TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_ADMIN;
-GRANT DELETE ON FUTURE TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_ADMIN;
-GRANT TRUNCATE ON ALL TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_ADMIN;
-GRANT TRUNCATE ON FUTURE TABLES IN SCHEMA T360_GOVERNANCE.T360_TAGS to role GOVERNANCE_ADMIN;
-
---Granting Apply privileges 
-GRANT APPLY TAG ON ACCOUNT TO ROLE GOVERNANCE_ADMIN;
-
-
-
-
-
-
-*
-Õ£ÉŸ 39e684c120cd38cf8a2a05d148718195
-◊
-02_procedures.sqlïUSE WAREHOUSE T360_DEV_WH;
-USE ROLE GOVERNANCE_ADMIN;
-USE DATABASE T360_GOVERNANCE;
-USE SCHEMA T360_PROCEDURES;
-
---Create Apply Tag function that can be delegated to low-level user without granting global apply
-create or replace procedure APPLY_TAG (
-   TARGET_TABLE VARCHAR, 
-   TARGET_COLUMN VARCHAR, 
-   TAG_NAME VARCHAR, 
-   TAG_VALUE VARCHAR)
-
-    RETURNS VARCHAR
-    LANGUAGE SQL
-    EXECUTE AS OWNER
-    AS
-
-    $$
-    
-    DECLARE
-        sql VARCHAR;
-    BEGIN
-        IF (TARGET_TABLE IS NULL OR TRIM(TARGET_TABLE) = '') THEN 
-        RETURN 'Error: Table name cannot be empty' 
-        END IF;
-    
-        IF (TAG_NAME IS NULL OR TRIM(TAG_NAME) ='') THEN
-        RETURN 'Error: Tag name cannot be empty'
-        END IF;
-    
-        IF (TARGET_COLUMN IS NOT NULL AND TRIM(TARGET_COLUMN) !='') THEN
-        sql := 'ALTER TABLE IDENTIFIER(?) MODIFY COLUMN IDENTIFIER(?) SET TAG IDENTIFIER(?) = ?';
-        EXECUTE IMMEDIATE sql USING (TARGET_TABLE, TARGET_COLUMN, TAG_NAME, TAG_VALUE);
-        RETURN Success: ' || TAG_NAME || ' Tag ' || TAG_VALUE ||' applied to column ' || TARGET_TABLE || '.' || TARGET_COLUMN ;
-    
-        ELSE
-    
-        sql := 'ALTER TABLE IDENTIFIER(?) SET TAG IDENTIFIER(?) = ?';
-        EXECUTE IMMEDIATE sql USING (TARGET_TABLE,  TAG_NAME, TAG_VALUE);
-        RETURN 'Success: ' || TAG_NAME || ' Tag ' || TAG_VALUE ||' applied to table ' || TARGET_TABLE;
-
-        END IF;
-    END
-    $$;
-
-
-*
-ç£ÉŸ 2869a36a7bedaf87fa15a44ea154785a
+SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()));*
+Ÿ≈çŸ 35069a6cc9cd41b064145bd6256f09a1
