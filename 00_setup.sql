@@ -67,3 +67,6 @@ create or replace warehouse T360_INTELLIGENCE_WH
         T360_GOVERNANCE.T360_TAGS.cost_center = 'sales',
         T360_GOVERNANCE.T360_TAGS.sensitivity = 'confidential'
         );
+
+--Checking tags on information_schema
+SELECT * FROM TABLE(T360_RAW.INFORMATION_SCHEMA.TAG_REFERENCES('T360_INTELLIGENCE_WH','WAREHOUSE'));
