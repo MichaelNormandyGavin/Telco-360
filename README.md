@@ -1,6 +1,22 @@
 # Telco-360
 This project will involve an all-encompassing telecom b2b operation with imitation data from fictional companies.
 
+Run script in this order:
+
+00a_monitor.sql as ACCOUNTADMIN
+00b_setup.sql as SYSADMIN
+01_roles.sql
+02_procedures.sql as GOVERNANCE_ADMIN
+03_tables.sql as DATA_CREATOR
+
+First business case is to create a circuit inventory with expiring contract dates and geolocations to identify likely on-net conversion opportunities.
+
+Questions to explore:
+
+	How many customers are within one year of renewal? 6 months?
+	Where are our off-net customers located for potential market expansion?
+	How many of our customers are terminating service within contract period or not renewing?
+
 Competitor Analysis:
 	-Pricing -> Project Pipeline
 	-Inventory Management
@@ -13,5 +29,6 @@ Internal Analysis:
 
 Stack:
 	-Python
+		venv runs on Python 3.12 to resolve dependencies between dbt-core and metricflow/mashumaro
 	-Snowflake
 	-dbt

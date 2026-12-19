@@ -6,7 +6,7 @@ CREATE RESOURCE MONITOR IF NOT EXISTS one_cred_daily
         CREDIT_LIMIT = 1
         FREQUENCY = DAILY
         START_TIMESTAMP = IMMEDIATELY
-        NOTIFY_USERS = (MGAVIN91)
+        NOTIFY_USERS = ('username-here')
         TRIGGERS   
             ON 80 PERCENT DO NOTIFY
             ON 90 PERCENT DO SUSPEND
@@ -17,7 +17,7 @@ CREATE RESOURCE MONITOR IF NOT EXISTS five_cred_daily
         CREDIT_LIMIT = 5
         FREQUENCY = DAILY
         START_TIMESTAMP = IMMEDIATELY
-        NOTIFY_USERS = (MGAVIN91)
+        NOTIFY_USERS = ('username-here')
         TRIGGERS   
             ON 80 PERCENT DO NOTIFY
             ON 90 PERCENT DO SUSPEND
@@ -29,7 +29,7 @@ CREATE RESOURCE MONITOR IF NOT EXISTS fifty_cred_monthly
         CREDIT_LIMIT = 50
         FREQUENCY = MONTHLY
         START_TIMESTAMP = IMMEDIATELY
-        NOTIFY_USERS = (MGAVIN91)
+        NOTIFY_USERS = ('username-here')
         TRIGGERS   
             ON 80 PERCENT DO NOTIFY
             ON 90 PERCENT DO SUSPEND

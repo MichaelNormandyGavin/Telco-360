@@ -5,9 +5,9 @@ CREATE DATABASE if not exists T360_GOVERNANCE;
 
 USE DATABASE T360_GOVERNANCE;
 CREATE SCHEMA if not exists T360_TAGS;
-CREATE OR REPLACE TAG T360_GOVERNANCE.T360_TAGS.environment;
-CREATE OR REPLACE TAG T360_GOVERNANCE.T360_TAGS.cost_center;
-CREATE OR REPLACE TAG T360_GOVERNANCE.T360_TAGS.sensitivity;
+CREATE TAG if not exists T360_GOVERNANCE.T360_TAGS.environment;
+CREATE TAG if not exists T360_GOVERNANCE.T360_TAGS.cost_center;
+CREATE TAG if not exists T360_GOVERNANCE.T360_TAGS.sensitivity;
 
 CREATE  SCHEMA if not exists T360_PROCEDURES;
 
@@ -59,7 +59,7 @@ create warehouse if not exists T360_INTELLIGENCE_WH
     scaling_policy = 'ECONOMY'
     COMMENT = 'Business Intelligence warehouse for complex queries, separate from ingestion workload'
         WITH TAG (
-        T360_GOVERNANCE.T360_TAGS.environment = 'production',
+        T360_GOVERNANCE.T360_TAGS.environment = 'development',
         T360_GOVERNANCE.T360_TAGS.cost_center = 'sales',
         T360_GOVERNANCE.T360_TAGS.sensitivity = 'internal'
         );
