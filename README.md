@@ -8,6 +8,7 @@ Run script in this order:
 01_roles.sql
 02_procedures.sql as GOVERNANCE_ADMIN
 03_tables.sql as DATA_CREATOR
+04_dbt.sql
 
 First business case is to create a circuit inventory with expiring contract dates and geolocations to identify likely on-net conversion opportunities.
 
@@ -30,5 +31,6 @@ Internal Analysis:
 Stack:
 	-Python
 		venv runs on Python 3.12 to resolve dependencies between dbt-core and metricflow/mashumaro
+		pytools for writing complex DML operations for initial business data
 	-Snowflake
 	-dbt
