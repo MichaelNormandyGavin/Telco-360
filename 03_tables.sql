@@ -4,8 +4,39 @@ USE WAREHOUSE T360_DEV_WH;
 USE DATABASE T360_RAW;
 USE SCHEMA T360_RAW.DATA;
 
+--internal org structure--
+
+CREATE TABLE if not exists
+
+--parent market table--
+
+T360_MARKETS (
+    MARKET_ID               INTEGER,
+    MARKET_NAME             VARCHAR(255),
+    MARKET_BILLING_CODE     VARCHAR(10)
+    )
+
+WITH TAG(
+        T360_GOVERNANCE.T360_TAGS.SENSITIVITY = 'internal',
+        T360_GOVERNANCE.T360_TAGS.COST_CENTER = 'core',
+        T360_GOVERNANCE.T360_TAGS.ENVIRONMENT = 'development');
+
+--child district table--
+
+T360_DISTRICTS (
+    PARENT_MARKET_ID        INTEGER,
+    DISTRICT_ID             INTEGER,
+    DISTRICT_NAME           VARCHAR(255)
+    DISTRICT_BILLING_CODE   VARCHAR(10)
+    )
+
+WITH TAG(
+        T360_GOVERNANCE.T360_TAGS.SENSITIVITY = 'internal',
+        T360_GOVERNANCE.T360_TAGS.COST_CENTER = 'core',
+        T360_GOVERNANCE.T360_TAGS.ENVIRONMENT = 'development');
+        
 --provider table for b2b--
-CREATE OR REPLACE TABLE 
+CREATE TABLE if not exists
 
 PROVIDERS(
     PROVIDER_ID     VARCHAR(15),
@@ -22,7 +53,9 @@ PROVIDERS(
         T360_GOVERNANCE.T360_TAGS.ENVIRONMENT = 'development');
 
 --Splitting out Alias table into separate lookup table to reduce row size and improve performance on joins--
-CREATE OR REPLACE TABLE PROVIDER_ALIASES(
+CREATE TABLE if not exists 
+
+PROVIDER_ALIASES(
     PROVIDER_ID     VARCHAR(15),
     PROVIDER_ALIAS  VARCHAR(255)
     )
@@ -31,3 +64,18 @@ CREATE OR REPLACE TABLE PROVIDER_ALIASES(
         T360_GOVERNANCE.T360_TAGS.SENSITIVITY = 'internal',
         T360_GOVERNANCE.T360_TAGS.COST_CENTER = 'core',
         T360_GOVERNANCE.T360_TAGS.ENVIRONMENT = 'development');
+
+--Project Milestone for interval analysis--
+CREATE TABLE if not exists
+
+PROJECT_MILESTONES(
+    MILESTONE_NAME  VARCHAR(255),
+    MILESTONE_OWNER VARCHAR(255),
+    REF_ORDER       INTEGER 
+    )
+    
+    WITH TAG(
+        T360_GOVERNANCE.T360_TAGS.SENSITIVITY = 'internal',
+        T360_GOVERNANCE.T360_TAGS.COST_CENTER = 'core',
+        T360_GOVERNANCE.T360_TAGS.ENVIRONMENT = 'development');
+    );
