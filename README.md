@@ -34,3 +34,8 @@ Stack:
 		pytools for writing complex DML operations for initial business data
 	-Snowflake
 	-dbt
+
+Python
+	data_generate
+		created function to generate fake organization records using faker library
+		function to save output to csv in data/generated (in gitignore)	
