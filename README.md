@@ -38,4 +38,11 @@ Stack:
 Python
 	data_generate
 		created function to generate fake organization records using faker library
-		function to save output to csv in data/generated (in gitignore)	
+		function to save output to csv in data/generated (in gitignore)
+
+Customer/Org structure
+	generate org structure and use random choice generator for location count. That then iterates to the child customer table with org_id linked. For now, site and customer are synonymous with one another. Consideration for splitting those in the future.
+
+Stages
+	-Stage for ingesting customer/org data from csv files. One folder per file/table. Loading stage using PUT commands instead of using Snowflake CLI.
+	-Stage for ingesting project data from csv will use python script instead of Snowflake SQL DML

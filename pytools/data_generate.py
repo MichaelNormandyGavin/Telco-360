@@ -26,10 +26,10 @@ def email_local_part(name):
 org_table = []
 
 org_segments = ["Enterprise", "Mid-Market", "Small Business"]
-org_segment_weights = [0.10, 0.20, 0.70]
+org_segment_weights = [0.05, 0.15, 0.80]
 org_industries = ["Technology", "Healthcare", "Finance", "Retail", "Manufacturing", "Education", "Transportation", "Energy", "Entertainment", "Hospitality"]
 
-for i in range(350):
+for i in range(1000):
     org_table.append({
         "org_id": f"ORG{i:05d}",
         "org_name": dummy_data.company(),
@@ -62,7 +62,7 @@ def generate_org_data():
     org_df = pd.DataFrame(org_table)
     return org_df
 
-def save_org_data_to_csv(org_df, file_path):
+def save_data_to_csv(org_df, file_path):
     org_df.to_csv(file_path, index=False)
 
 org_df = generate_org_data()
@@ -70,9 +70,9 @@ org_df = generate_org_data()
 ##mapping org_segment to location_count
 
 segment_mapping = {
-    "Enterprise": {i: 1/i for i in range(50, 501)},
-    "Mid-Market": {i: 1/i for i in range(5, 50)},
-    "Small Business": {1: 0.7, 2:.15, 3:.08, 4: .05, 5: 0.02}
+    "Enterprise": {i: 1/i for i in range(20, 501)},
+    "Mid-Market": {i: 1/i for i in range(5, 25)},
+    "Small Business": {1: 0.8, 2:.10, 3:.05, 4: .03, 5: 0.02}
 }
 
 ##print(segment_mapping["Enterprise"])
@@ -82,7 +82,7 @@ org_df = org_df.assign(location_count=org_df['org_segment'].map(lambda x: random
 for i in range(len(org_table)):
     org_table[i]["location_count"] = org_df.loc[i, "location_count"]
 
-save_org_data_to_csv(org_df, OUTPUT_DIR /"org_data.csv")
+save_data_to_csv(org_df.iloc[:,:-1], OUTPUT_DIR /"org_data.csv")
 
 ## Generating Customer data
 
@@ -156,5 +156,6 @@ for org in org_table:
         ))
 
 cust_df = generate_customer_data()
+print(org_df.value_counts("location_count"))
 
-save_org_data_to_csv(cust_df, OUTPUT_DIR /"customer_data.csv")
+save_data_to_csv(cust_df, OUTPUT_DIR /"customer_data.csv")
