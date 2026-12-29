@@ -6,16 +6,26 @@ USE SCHEMA T360_RAW.DATA;
 PUT file://data/generated/org_data.csv @T360_RAW.DATA.LOAD_STAGE/customer_org/ AUTO_COMPRESS=TRUE OVERWRITE=TRUE;
 --PUT file://data/generated/customer_data.csv @T360_RAW.DATA.LOAD_STAGE/customer_loc/ AUTO_COMPRESS=TRUE OVERWRITE=TRUE;
 
+LIST @T360_RAW.DATA.LOAD_STAGE;
+
 COPY INTO T360_RAW.DATA.CUSTOMER_ORGANIZATION
 
     FROM @T360_RAW.DATA.LOAD_STAGE/customer_org
-    PATTERN = '.*org_data*[.]csv[.]gz'
+    PATTERN = '.*org_data.*[.]csv([.]gz)?'
     MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
-    ON_ERROR =  'ABORT_STATEMENT';
+    ON_ERROR =  'ABORT_STATEMENT'
+    PURGE = TRUE
+    ;
 
+SELECT COUNT(*) FROM T360_RAW.DATA.CUSTOMER_ORGANIZATION;
+
+RM @T360_RAW.DATA.LOAD_STAGE/customer;
+LIST @T360_RAW.DATA.LOAD_STAGE;
+--Loading staged files into customer_location table
 COPY INTO T360_RAW.DATA.CUSTOMER_LOCATION
 
-    FROM @T360_RAW.DATA.LOAD_STAGE/customer_loc
-    PATTERN = '.*customer_data*[.]csv[.]gz'
+    FROM @T360_RAW.DATA.LOAD_STAGE/customer
+    PATTERN = '.*customer_data.*[.]csv([.]gz)?'
     MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
-    ON_ERROR =  'ABORT_STATEMENT';
+    ON_ERROR =  'ABORT_STATEMENT'
+    PURGE = TRUE;

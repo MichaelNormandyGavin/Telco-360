@@ -14,7 +14,7 @@ role = "DATA_LOADER"
 filename = 'Projects.csv'
 
 conn = sc.connect(
-    account = "<your_account>",
+    account = "MIZNBXF-AAB37554",
     user = "MICHAEL_DBT",
     authenticator = 'SNOWFLAKE_JWT',
     private_key_file = r"C:\Users\Michael\Documents\Snowflake\keys\rsa_key.p8",
