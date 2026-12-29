@@ -63,7 +63,7 @@ def generate_org_data():
     return org_df
 
 def save_data_to_csv(org_df, file_path):
-    org_df.to_csv(file_path, index=False)
+    org_df.to_csv(file_path, index=False,encoding='utf-8')
 
 org_df = generate_org_data()
 
