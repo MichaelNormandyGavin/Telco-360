@@ -106,7 +106,8 @@ def build_customer(org_id,cust_name,cust_contact,**kwargs):
         "customer_city": kwargs.get("cust_city"),
         "customer_state": kwargs.get("cust_state"),
         "customer_zip": kwargs.get("cust_zip"),
-        "customer_segment": kwargs.get("cust_segment")
+        "customer_segment": kwargs.get("cust_segment"),
+        "customer_industry": kwargs.get("cust_industry")
     }
 
 for org in org_table:
@@ -152,7 +153,8 @@ for org in org_table:
             cust_city=cust_city,
             cust_state=cust_state,
             cust_zip=cust_zip,
-            cust_segment=cust_segment
+            cust_segment=cust_segment,
+            cust_industry=org["org_industry"]
         ))
 
 cust_df = generate_customer_data()
