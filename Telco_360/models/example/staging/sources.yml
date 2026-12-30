@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: raw
+    database: T360_RAW
+    schema: DATA
+    tables:
+      - name: CUSTOMER_LOCATIONS
+        description: "Customer Locations, can have multiple locations per customer - tied to organization table"
+        columns:
+          - name: CUSTOMER_ID
+          - name: ORG_ID
+            tests: [unique, not_null]
+      - name: CUSTOMER_ORGANIZATION
+        description: "Customer Organization, links customers to their respective organizations"
+        columns:
+          - name: ORG_ID
+            tests: [unique, not_null]
