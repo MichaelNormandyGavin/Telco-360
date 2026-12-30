@@ -1,5 +1,4 @@
 USE ROLE SYSADMIN;
-USE SECONDARY ROLES ALL;
 
 CREATE file format if not exists t360_raw.data.load_csv
     TYPE = 'CSV'

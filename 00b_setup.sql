@@ -27,7 +27,7 @@ create warehouse if not exists T360_DEV_WH
     warehouse_size = xsmall
     initially_suspended = true
     auto_suspend = 60
-    max_cluster_count = 4
+    max_cluster_count = 2
     scaling_policy = 'ECONOMY'
     COMMENT = 'Development warehouse for testing new features and architecture'
         WITH TAG (
@@ -41,7 +41,7 @@ create warehouse if not exists T360_LOAD_WH
     warehouse_size = xsmall
     initially_suspended = true
     auto_suspend = 60
-    max_cluster_count = 4
+    max_cluster_count = 1
     scaling_policy = 'ECONOMY'
     COMMENT = 'Ingestion Warehouse used primarily for staging and updating tables'
         WITH TAG (

@@ -228,5 +228,10 @@ __marimo__/
 .snowflake/
 *.p8
 *.pem
+0000_scratch.sql
 
 data/generated/
+
+#dbt
+dbt_packages/
+profiles.yml

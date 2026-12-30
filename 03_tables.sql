@@ -23,10 +23,10 @@ WITH TAG(
 
 --child district table--
 
-T360_DISTRICTS (
+CREATE TABLE if not exists T360_DISTRICTS (
     PARENT_MARKET_ID        INTEGER,
     DISTRICT_ID             INTEGER,
-    DISTRICT_NAME           VARCHAR(255)
+    DISTRICT_NAME           VARCHAR(255),
     DISTRICT_BILLING_CODE   VARCHAR(10)
     )
 
@@ -78,7 +78,6 @@ PROJECT_MILESTONES(
         T360_GOVERNANCE.T360_TAGS.SENSITIVITY = 'internal',
         T360_GOVERNANCE.T360_TAGS.COST_CENTER = 'core',
         T360_GOVERNANCE.T360_TAGS.ENVIRONMENT = 'development');
-    );
 
 --Organization/Customer Table creation below--
 CREATE TABLE if not exists
@@ -103,7 +102,7 @@ CUSTOMER_ORGANIZATION (
 )
 
 WITH TAG(
-        T360_GOVERNANCE.T360_TAGS.SENSITIVITY = 'internal',
+        T360_GOVERNANCE.T360_TAGS.SENSITIVITY = 'restricted',
         T360_GOVERNANCE.T360_TAGS.COST_CENTER = 'core',
         T360_GOVERNANCE.T360_TAGS.ENVIRONMENT = 'development');
 
