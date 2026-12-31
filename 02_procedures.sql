@@ -53,21 +53,33 @@ create or replace procedure APPLY_TAG (
             
             --Validate tag name and value from governance schema
             IF (TAG_NAME IS NULL 
-                OR NOT STARTSWITH(TRIM(TAG_NAME), 'T360_GOVERNANCE.T360_TAGS.')) THEN
+                OR NOT STARTSWITH(UPPER(TRIM(TAG_NAME)), 'T360_GOVERNANCE.T360_TAGS.')) THEN
                 RETURN 'Error: tag must exist in T360_GOVERNANCE.T360_TAGS schema and follow T360_GOVERNANCE.T360_TAGS.<tag_name> format';
             END IF;
         
-            IF (TARGET_COLUMN IS NOT NULL AND TRIM(TARGET_COLUMN) !='') THEN
-                sql_text := 'ALTER TABLE IDENTIFIER(?) MODIFY COLUMN IDENTIFIER(?) SET TAG IDENTIFIER(?) = ?';
-                EXECUTE IMMEDIATE :sql_text USING (TARGET_TABLE, TARGET_COLUMN, TAG_NAME, TAG_VALUE);
-                RETURN 'Success: ' || TAG_NAME || ' Tag ' || TAG_VALUE || ' applied to column ' || TARGET_TABLE || '.' || TARGET_COLUMN ;
-        
+            IF (TARGET_COLUMN IS NOT NULL AND TRIM(TARGET_COLUMN) != '') THEN
+
+                -- Column-level SET TAG does not accept bind variables, so each part is
+                -- validated against a strict pattern before it is concatenated.
+            IF (NOT REGEXP_LIKE(TARGET_COLUMN, '[A-Za-z_][A-Za-z0-9_]*')) THEN
+                RETURN 'Error: column must be a plain identifier (letters, digits, underscore)';
+            END IF;
+
+            IF (NOT REGEXP_LIKE(TARGET_TABLE, '[A-Za-z0-9_]+[.][A-Za-z0-9_]+[.][A-Za-z0-9_]+')
+                OR NOT REGEXP_LIKE(TAG_NAME,    '[A-Za-z0-9_]+[.][A-Za-z0-9_]+[.][A-Za-z0-9_]+')
+                OR NOT REGEXP_LIKE(TAG_VALUE,   '[A-Za-z0-9_ -]+')) THEN
+                RETURN 'Error: table and tag must be three-part plain names; value may use letters, digits, underscore, space, hyphen';
+            END IF;
+
+            sql_text := 'ALTER TABLE ' || TARGET_TABLE
+             || ' MODIFY COLUMN ' || TARGET_COLUMN
+             || ' SET TAG ' || TAG_NAME
+             || ' = ''' || TAG_VALUE || '''';
+                EXECUTE IMMEDIATE :sql_text;
+
             ELSE
-        
                 sql_text := 'ALTER TABLE IDENTIFIER(?) SET TAG IDENTIFIER(?) = ?';
-                EXECUTE IMMEDIATE :sql_text USING (TARGET_TABLE,  TAG_NAME, TAG_VALUE);
-                RETURN 'Success: ' || TAG_NAME || ' Tag ' || TAG_VALUE ||' applied to table ' || TARGET_TABLE;
-    
+                EXECUTE IMMEDIATE :sql_text USING (TARGET_TABLE, TAG_NAME, TAG_VALUE);
             END IF;
 
             --Tag audit logging for successful entries
@@ -84,13 +96,14 @@ create or replace procedure APPLY_TAG (
             VALUES (
                 CURRENT_USER(),
                 INVOKER_ROLE(),
-                TARGET_TABLE,
-                TARGET_COLUMN,
-                TAG_NAME,
-                TAG_VALUE,
+                :TARGET_TABLE,
+                :TARGET_COLUMN,
+                :TAG_NAME,
+                :TAG_VALUE,
                 'Success',
                 'Tag applied successfully'
             );
+            RETURN 'Success: ' || TAG_NAME || ' tag ' || TAG_VALUE || ' applied to ' || TARGET_TABLE || COALESCE(NULLIF('.' || TRIM(TARGET_COLUMN), '.'), '');
         EXCEPTION
 
             --Tag Audit logging for failed entries
@@ -109,10 +122,10 @@ create or replace procedure APPLY_TAG (
                 VALUES (
                     CURRENT_USER(),
                     INVOKER_ROLE(),
-                    TARGET_TABLE,
-                    TARGET_COLUMN,
-                    TAG_NAME,
-                    TAG_VALUE,
+                    :TARGET_TABLE,
+                    :TARGET_COLUMN,
+                    :TAG_NAME,
+                    :TAG_VALUE,
                     'Failure',
                     :error_message
                 );
